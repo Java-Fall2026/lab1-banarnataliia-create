@@ -46,7 +46,7 @@ public class StudentLoader {
 
             log.info("Loaded {} students", students.size());
         } catch (NoSuchFileException e) {
-            log.error("CSV file does not exist: {}", path, e);
+            log.warn("CSV file does not exist: {}", path);
         } catch (IOException | SecurityException e) {
             log.error("Could not read CSV file: {}", path, e);
         } catch (InvalidDataException e) {

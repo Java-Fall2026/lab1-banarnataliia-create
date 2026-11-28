@@ -1,0 +1,8 @@
+studentId,name,email,birthDate
+S-101,Іван Петренко,ivan@example.com,2004-05-12
+S-102,Ольга Коваль,olha@example.com,2002-11-03
+S-103,Марія Шевченко,maria@example.com,2001-02-19
+S-104,Неповний рядок
+S-105,Петро,petro@example.com,not-a-date
+,Порожній ID,empty@example.com,2000-01-01
+S-107,Занадто юний,young@example.com,2020-01-01
