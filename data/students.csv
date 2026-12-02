@@ -1,0 +1,5 @@
+studentId,name,email,birthDate
+CSV-101,Олена Коваль,olena@mail.com,2002-04-12
+CSV-102,Андрій Мельник,andrii@mail.com,2001-09-23
+CSV-103,Марія Бондар,maria@mail.com,2003-01-15
+CSV-101,Дублікат Олена,duplicate@mail.com,2002-04-12
