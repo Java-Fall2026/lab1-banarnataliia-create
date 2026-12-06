@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 /**
  * Stores objects by their extracted unique identity.
@@ -92,6 +94,34 @@ public class GenericRepository<T> {
 
     public int size() {
         return items.size();
+    }
+
+    /** Returns a sorted snapshot of repository values. */
+    public List<T> findAllSorted(Comparator<T> comparator) {
+        if (comparator == null) {
+            throw new IllegalArgumentException("Comparator must not be null");
+        }
+        List<T> result = stream().sorted(comparator).toList();
+        return result;
+    }
+
+    /** Returns a snapshot sorted by the repository identity. */
+    public List<T> findAllSortedByIdentity(SortOrder order) {
+        if (order == null) {
+            throw new IllegalArgumentException("Sort order must not be null");
+        }
+        Comparator<T> comparator = Comparator.comparing(extractor::identityOf);
+        if (order == SortOrder.DESC) {
+            comparator = comparator.reversed();
+        }
+        List<T> result = stream().sorted(comparator).toList();
+        log.info("Sorted {} items of {} by identity {}", result.size(), type.getSimpleName(), order);
+        return result;
+    }
+
+    /** Returns a stream over a snapshot of repository values. */
+    public Stream<T> stream() {
+        return new ArrayList<>(items.values()).stream();
     }
 
     private String extractIdentity(T item) {

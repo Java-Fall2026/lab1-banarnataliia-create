@@ -2,7 +2,7 @@ package ua.education.model;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import ua.education.util.EducationUtils;
-public class Course {
+public class Course implements Comparable<Course> {
     private final String courseCode;
     private final String title;
     private final Instructor instructor;
@@ -31,6 +31,9 @@ public class Course {
     public double getPrice() { return price; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public final void setPrice(double price) { EducationUtils.validatePrice(price); this.price = price; }
+    @Override public int compareTo(Course other) {
+        return courseCode.compareTo(other.courseCode);
+    }
     @Override public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof Course other)) return false;

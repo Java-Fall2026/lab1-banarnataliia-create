@@ -2,76 +2,80 @@ package ua.education;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.education.exception.DuplicateIdentityException;
-import ua.education.model.Course;
-import ua.education.model.CourseLevel;
-import ua.education.model.Instructor;
-import ua.education.model.Student;
-import ua.education.repository.GenericRepository;
-import ua.education.util.StudentLoader;
+import ua.education.model.*;
+import ua.education.repository.*;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Comparator;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
         Instructor instructor = new Instructor("INS-001", "Dr. Alan Turing", "PhD");
-        Course course = Course.of("CS-101", "Java Basics", instructor, CourseLevel.BEGINNER, 150.0);
-        Student sampleStudent = Student.of("S-101", "Іван Петренко", "ivan@mail.com",
-                LocalDate.now().minusYears(20));
+        Instructor secondInstructor = new Instructor("INS-002", "Grace Hopper", "PhD");
+        StudentRepository students = new StudentRepository();
+        CourseRepository courses = new CourseRepository();
 
-        GenericRepository<Student> studentRepository =
-                new GenericRepository<>(Student.class, Student::studentId);
-        GenericRepository<Instructor> instructorRepository =
-                new GenericRepository<>(Instructor.class, Instructor::instructorCode);
-        GenericRepository<Course> courseRepository =
-                new GenericRepository<>(Course.class, Course::getCourseCode);
+        students.add(Student.of("S-103", "Олена Коваль", "olena@gmail.com", LocalDate.now().minusYears(21)));
+        students.add(Student.of("S-101", "Іван Петренко", "ivan@mail.com", LocalDate.now().minusYears(20)));
+        students.add(Student.of("S-102", "Марія Іваненко", "maria@gmail.com", LocalDate.now().minusYears(22)));
+        courses.add(Course.of("CS-101", "Java Basics", instructor, CourseLevel.BEGINNER, 150.50));
+        courses.add(Course.of("CS-102", "Advanced Java", secondInstructor, CourseLevel.ADVANCED, 250.75));
+        courses.add(Course.of("DB-101", "Database Basics", instructor, CourseLevel.BEGINNER, 150.25));
 
-        System.out.println("=== Три репозиторії різних типів ===");
-        studentRepository.add(sampleStudent);
-        instructorRepository.add(instructor);
-        courseRepository.add(course);
-        System.out.println("Знайдений студент: " + studentRepository.findByIdentity("S-101").orElse(null));
-        System.out.println("Відсутній студент: " + studentRepository.findByIdentity("S-999"));
-        System.out.println("Знайдений викладач: " + instructorRepository.findByIdentity("INS-001"));
-        System.out.println("Відсутній викладач: " + instructorRepository.findByIdentity("INS-999"));
-        System.out.println("Знайдений курс: " + courseRepository.findByIdentity("CS-101"));
-        System.out.println("Відсутній курс: " + courseRepository.findByIdentity("CS-999"));
+        System.out.println("=== Природний порядок ===");
+        var naturallySortedStudents = students.findAllSorted(Comparator.naturalOrder());
+        var naturallySortedCourses = courses.findAllSorted(Comparator.naturalOrder());
+        log.info("Student natural-order sort returned {} elements", naturallySortedStudents.size());
+        log.info("Course natural-order sort returned {} elements", naturallySortedCourses.size());
+        System.out.println(naturallySortedStudents);
+        System.out.println(naturallySortedCourses);
+        System.out.println("=== Сортування за критеріями ===");
+        System.out.println(students.sortByName());
+        System.out.println(students.sortByBirthDate());
+        System.out.println(courses.sortByPrice());
+        System.out.println(courses.sortByDifficultyThenPrice());
+        System.out.println("=== Сортування за identity ===");
+        System.out.println(students.findAllSortedByIdentity(SortOrder.ASC));
+        System.out.println(students.findAllSortedByIdentity(SortOrder.DESC));
 
-        System.out.println("\n=== Наповнення репозиторію з CSV ===");
-        List<Student> csvStudents = new StudentLoader().load(Path.of("data/students.csv"));
-        for (Student student : csvStudents) {
-            try {
-                studentRepository.add(student);
-            } catch (DuplicateIdentityException e) {
-                System.out.println("Дублікат із CSV пропущено: " + e.getMessage());
-            }
-        }
-        System.out.println("Кількість студентів у репозиторії: " + studentRepository.size());
+        System.out.println("=== TreeSet із компаратором ===");
+        TreeSet<Course> byTitle = new TreeSet<>(Comparator.comparing(Course::getTitle));
+        byTitle.add(Course.of("X-1", "Same title", instructor, CourseLevel.BEGINNER, 10.0));
+        byTitle.add(Course.of("X-2", "Same title", secondInstructor, CourseLevel.ADVANCED, 20.0));
+        System.out.println("Різних об'єктів додано: 2, елементів у TreeSet: " + byTitle.size());
 
-        System.out.println("\n=== Різниця між add та addIfAbsent ===");
+        System.out.println("=== Пошук студентів ===");
+        System.out.println(students.findByName("Іван"));
+        System.out.println(students.findByBirthDateBetween(LocalDate.now().minusYears(23), LocalDate.now().minusYears(19)));
+        System.out.println(students.findByNameAndEmailDomain("Олена", "gmail.com"));
+        System.out.println(students.findFirstByEmail("missing@mail.com").orElse(null));
+        System.out.println("=== Пошук курсів ===");
+        System.out.println(courses.findByTitle("Java"));
+        System.out.println(courses.findByPriceBetween(150.30, 251.0));
+        System.out.println(courses.findByDifficultyAndInstructor(CourseLevel.BEGINNER, "Alan"));
+        System.out.println(courses.findFirstByCode("UNKNOWN").orElse(null));
+
+        System.out.println("=== Групування й агрегація ===");
+        System.out.println(students.groupByEmailDomain());
+        System.out.println(students.countByEmailDomain());
+        System.out.println("Середній вік: " + students.averageAge());
+        System.out.println(courses.groupByDifficulty());
+        System.out.println(courses.countByDifficulty());
+        System.out.println("Загальна вартість курсів: " + courses.totalPrice());
+
+        System.out.println("=== Одноразовість стріму ===");
+        Stream<Student> oneUse = students.stream();
+        System.out.println("Перший прохід, кількість: " + oneUse.count());
         try {
-            studentRepository.add(sampleStudent);
-        } catch (DuplicateIdentityException e) {
-            System.out.println("add перехопив дублікат: " + e.getMessage());
+            oneUse.count();
+        } catch (IllegalStateException exception) {
+            log.warn("Повторне використання стріму неможливе: {}", exception.getMessage());
+            System.out.println("Повторне використання стріму перехоплено.");
         }
-        System.out.println("addIfAbsent повернув: " + studentRepository.addIfAbsent(sampleStudent));
-        System.out.println("Кількість після дублікатів: " + studentRepository.size());
-
-        System.out.println("\n=== Видалення ===");
-        System.out.println("Видалення наявного курсу: " + courseRepository.removeByIdentity("CS-101"));
-        System.out.println("Видалення відсутнього курсу: " + courseRepository.removeByIdentity("CS-999"));
-
-        System.out.println("\n=== Обробка помилки ===");
-        try {
-            studentRepository.add(null);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Некоректний елемент відхилено: " + e.getMessage());
-        }
-
-        log.info("Main demonstration completed");
+        log.info("Демонстрацію лабораторної роботи №5 завершено");
     }
 }
