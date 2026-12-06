@@ -1,0 +1,17 @@
+[
+  {"studentId":"S-001","name":"Olena Koval","email":"olena.koval@gmail.com","birthDate":"2004-03-12"},
+  {"studentId":"S-002","name":"Ivan Petrenko","email":"ivan.petrenko@mail.com","birthDate":"2003-07-21"},
+  {"studentId":"S-003","name":"Maria Ivanenko","email":"maria.ivanenko@gmail.com","birthDate":"2002-11-05"},
+  {"studentId":"S-004","name":"Andrii Shevchenko","email":"andrii.shevchenko@ukr.net","birthDate":"2001-01-17"},
+  {"studentId":"S-005","name":"Sofia Melnyk","email":"sofia.melnyk@gmail.com","birthDate":"2004-09-09"},
+  {"studentId":"S-006","name":"Dmytro Bondar","email":"dmytro.bondar@mail.com","birthDate":"2003-04-26"},
+  {"studentId":"S-007","name":"Anastasiia Tkachenko","email":"anastasiia.t@gmail.com","birthDate":"2002-06-14"},
+  {"studentId":"S-008","name":"Maksym Kovalenko","email":"maksym.k@ukr.net","birthDate":"2001-12-30"},
+  {"studentId":"S-009","name":"Viktoriia Kravets","email":"v.kravets@gmail.com","birthDate":"2004-02-18"},
+  {"studentId":"S-010","name":"Bohdan Oliinyk","email":"bohdan.o@mail.com","birthDate":"2003-10-02"},
+  {"studentId":"S-011","name":"Kateryna Marchenko","email":"kateryna.m@gmail.com","birthDate":"2002-08-23"},
+  {"studentId":"S-012","name":"Pavlo Hrytsenko","email":"not-an-email","birthDate":"2003-05-11"},
+  {"studentId":"S-013","name":"A","email":"short.name@gmail.com","birthDate":"2004-01-10"},
+  {"studentId":"S-014","name":"Future Student","email":"future@gmail.com","birthDate":"2027-01-01"},
+  {"studentId":"S-001","name":"Duplicate Student","email":"duplicate@gmail.com","birthDate":"2004-03-12"}
+]

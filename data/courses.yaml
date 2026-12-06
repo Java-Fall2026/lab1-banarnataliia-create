@@ -1,0 +1,75 @@
+- courseCode: "CS-101"
+  title: "Java Fundamentals"
+  instructor: { instructorCode: "INS-001", fullName: "Alan Turing", degree: "PhD" }
+  difficulty: BEGINNER
+  price: 120.50
+- courseCode: "CS-102"
+  title: "Advanced Java Development"
+  instructor: { instructorCode: "INS-002", fullName: "Grace Hopper", degree: "PhD" }
+  difficulty: ADVANCED
+  price: 250.00
+- courseCode: "DB-101"
+  title: "Database Fundamentals"
+  instructor: { instructorCode: "INS-001", fullName: "Alan Turing", degree: "PhD" }
+  difficulty: BEGINNER
+  price: 90.00
+- courseCode: "DB-201"
+  title: "SQL for Developers"
+  instructor: { instructorCode: "INS-003", fullName: "Edgar Codd", degree: "PhD" }
+  difficulty: INTERMEDIATE
+  price: 135.75
+- courseCode: "WEB-101"
+  title: "Web Development Basics"
+  instructor: { instructorCode: "INS-004", fullName: "Ada Lovelace", degree: "MSc" }
+  difficulty: BEGINNER
+  price: 110.00
+- courseCode: "WEB-201"
+  title: "Advanced Frontend Engineering"
+  instructor: { instructorCode: "INS-005", fullName: "Margaret Hamilton", degree: "PhD" }
+  difficulty: ADVANCED
+  price: 310.00
+- courseCode: "PY-101"
+  title: "Python Programming"
+  instructor: { instructorCode: "INS-006", fullName: "Guido van Rossum", degree: "MSc" }
+  difficulty: BEGINNER
+  price: 99.99
+- courseCode: "PY-201"
+  title: "Python Data Analysis"
+  instructor: { instructorCode: "INS-007", fullName: "Hadley Wickham", degree: "PhD" }
+  difficulty: INTERMEDIATE
+  price: 175.00
+- courseCode: "ML-301"
+  title: "Machine Learning Practice"
+  instructor: { instructorCode: "INS-008", fullName: "Andrew Ng", degree: "PhD" }
+  difficulty: ADVANCED
+  price: 420.00
+- courseCode: "UX-101"
+  title: "User Experience Design"
+  instructor: { instructorCode: "INS-009", fullName: "Don Norman", degree: "PhD" }
+  difficulty: BEGINNER
+  price: 115.00
+- courseCode: "OPS-201"
+  title: "DevOps Essentials"
+  instructor: { instructorCode: "INS-010", fullName: "Patrick Debois", degree: "MSc" }
+  difficulty: INTERMEDIATE
+  price: 160.00
+- courseCode: "BAD-001"
+  title: "Go"
+  instructor: { instructorCode: "INS-001", fullName: "Alan Turing", degree: "PhD" }
+  difficulty: BEGINNER
+  price: 100.00
+- courseCode: "BAD-002"
+  title: "Negative Price Course"
+  instructor: { instructorCode: "INS-001", fullName: "Alan Turing", degree: "PhD" }
+  difficulty: BEGINNER
+  price: -10.00
+- courseCode: "BAD-003"
+  title: "Advanced Cheap Course"
+  instructor: { instructorCode: "INS-001", fullName: "Alan Turing", degree: "PhD" }
+  difficulty: ADVANCED
+  price: 50.00
+- courseCode: "CS-101"
+  title: "Duplicate Course Code"
+  instructor: { instructorCode: "INS-002", fullName: "Grace Hopper", degree: "PhD" }
+  difficulty: INTERMEDIATE
+  price: 140.00

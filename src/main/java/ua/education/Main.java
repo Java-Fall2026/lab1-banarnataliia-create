@@ -1,81 +1,65 @@
 package ua.education;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.education.model.*;
-import ua.education.repository.*;
+import ua.education.config.AppConfig;
+import ua.education.loader.DataLoader;
+import ua.education.loader.LoadResult;
+import ua.education.model.Course;
+import ua.education.model.Student;
+import ua.education.repository.CourseRepository;
+import ua.education.repository.StudentRepository;
+import ua.education.storage.FileStorage;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.TreeSet;
-import java.util.stream.Stream;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    public static void main(String[] args) {
-        Instructor instructor = new Instructor("INS-001", "Dr. Alan Turing", "PhD");
-        Instructor secondInstructor = new Instructor("INS-002", "Grace Hopper", "PhD");
-        StudentRepository students = new StudentRepository();
-        CourseRepository courses = new CourseRepository();
+    public static void main(String[] args) throws Exception {
+        AppConfig config = new AppConfig("app.properties");
+        Path studentsFile = Path.of(config.required("data.students"));
+        Path coursesFile = Path.of(config.required("data.courses"));
+        Path brokenFile = Path.of(config.required("data.broken"));
+        Path savedStudentsFile = Path.of(config.required("data.savedStudents"));
 
-        students.add(Student.of("S-103", "Олена Коваль", "olena@gmail.com", LocalDate.now().minusYears(21)));
-        students.add(Student.of("S-101", "Іван Петренко", "ivan@mail.com", LocalDate.now().minusYears(20)));
-        students.add(Student.of("S-102", "Марія Іваненко", "maria@gmail.com", LocalDate.now().minusYears(22)));
-        courses.add(Course.of("CS-101", "Java Basics", instructor, CourseLevel.BEGINNER, 150.50));
-        courses.add(Course.of("CS-102", "Advanced Java", secondInstructor, CourseLevel.ADVANCED, 250.75));
-        courses.add(Course.of("DB-101", "Database Basics", instructor, CourseLevel.BEGINNER, 150.25));
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            StudentRepository students = new StudentRepository();
+            CourseRepository courses = new CourseRepository();
+            DataLoader<Student> studentLoader = new DataLoader<>(new FileStorage<>(Student.class), validator, students);
+            DataLoader<Course> courseLoader = new DataLoader<>(new FileStorage<>(Course.class), validator, courses);
 
-        System.out.println("=== Природний порядок ===");
-        var naturallySortedStudents = students.findAllSorted(Comparator.naturalOrder());
-        var naturallySortedCourses = courses.findAllSorted(Comparator.naturalOrder());
-        log.info("Student natural-order sort returned {} elements", naturallySortedStudents.size());
-        log.info("Course natural-order sort returned {} elements", naturallySortedCourses.size());
-        System.out.println(naturallySortedStudents);
-        System.out.println(naturallySortedCourses);
-        System.out.println("=== Сортування за критеріями ===");
-        System.out.println(students.sortByName());
-        System.out.println(students.sortByBirthDate());
-        System.out.println(courses.sortByPrice());
-        System.out.println(courses.sortByDifficultyThenPrice());
-        System.out.println("=== Сортування за identity ===");
-        System.out.println(students.findAllSortedByIdentity(SortOrder.ASC));
-        System.out.println(students.findAllSortedByIdentity(SortOrder.DESC));
+            System.out.println("=== Завантаження студентів ===");
+            printResult("Студенти", studentLoader.load(studentsFile));
+            System.out.println("=== Завантаження курсів ===");
+            printResult("Курси", courseLoader.load(coursesFile));
+            System.out.println("=== Перевірка пошкодженого JSON ===");
+            printResult("Пошкоджений файл", studentLoader.load(brokenFile));
 
-        System.out.println("=== TreeSet із компаратором ===");
-        TreeSet<Course> byTitle = new TreeSet<>(Comparator.comparing(Course::getTitle));
-        byTitle.add(Course.of("X-1", "Same title", instructor, CourseLevel.BEGINNER, 10.0));
-        byTitle.add(Course.of("X-2", "Same title", secondInstructor, CourseLevel.ADVANCED, 20.0));
-        System.out.println("Різних об'єктів додано: 2, елементів у TreeSet: " + byTitle.size());
-
-        System.out.println("=== Пошук студентів ===");
-        System.out.println(students.findByName("Іван"));
-        System.out.println(students.findByBirthDateBetween(LocalDate.now().minusYears(23), LocalDate.now().minusYears(19)));
-        System.out.println(students.findByNameAndEmailDomain("Олена", "gmail.com"));
-        System.out.println(students.findFirstByEmail("missing@mail.com").orElse(null));
-        System.out.println("=== Пошук курсів ===");
-        System.out.println(courses.findByTitle("Java"));
-        System.out.println(courses.findByPriceBetween(150.30, 251.0));
-        System.out.println(courses.findByDifficultyAndInstructor(CourseLevel.BEGINNER, "Alan"));
-        System.out.println(courses.findFirstByCode("UNKNOWN").orElse(null));
-
-        System.out.println("=== Групування й агрегація ===");
-        System.out.println(students.groupByEmailDomain());
-        System.out.println(students.countByEmailDomain());
-        System.out.println("Середній вік: " + students.averageAge());
-        System.out.println(courses.groupByDifficulty());
-        System.out.println(courses.countByDifficulty());
-        System.out.println("Загальна вартість курсів: " + courses.totalPrice());
-
-        System.out.println("=== Одноразовість стріму ===");
-        Stream<Student> oneUse = students.stream();
-        System.out.println("Перший прохід, кількість: " + oneUse.count());
-        try {
-            oneUse.count();
-        } catch (IllegalStateException exception) {
-            log.warn("Повторне використання стріму неможливе: {}", exception.getMessage());
-            System.out.println("Повторне використання стріму перехоплено.");
+            students.addIfAbsent(Student.of("S-099", "Test Student", "test.student@gmail.com", LocalDate.of(2003, 5, 10)));
+            new FileStorage<>(Student.class).save(savedStudentsFile, students.findAll());
+            StudentRepository restored = new StudentRepository();
+            LoadResult restoredResult = new DataLoader<>(new FileStorage<>(Student.class), validator, restored)
+                    .load(savedStudentsFile);
+            System.out.println("=== Повторне завантаження збережених даних ===");
+            printResult("Відновлені студенти", restoredResult);
+            System.out.println("Кількість у початковому репозиторії: " + students.size());
+            System.out.println("Кількість після відновлення: " + restored.size());
+            System.out.println("Вміст після повторного завантаження збігається: "
+                    + students.findAll().equals(restored.findAll()));
+            log.info("Lab 6 demonstration completed");
         }
-        log.info("Демонстрацію лабораторної роботи №5 завершено");
+    }
+
+    private static void printResult(String label, LoadResult result) {
+        System.out.printf("%s: прочитано=%d, додано=%d, відкинуто=%d%n",
+                label, result.readCount(), result.addedCount(), result.rejectedCount());
+        result.rejected().forEach(item -> System.out.printf("Відкинуто запис №%d, поле %s: %s%n",
+                item.recordNumber(), item.field(), item.message()));
     }
 }

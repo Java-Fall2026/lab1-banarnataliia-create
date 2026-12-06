@@ -1,12 +1,17 @@
 package ua.education.model;
-import ua.education.util.EducationUtils;
-public record Instructor(String instructorCode, String fullName, String degree) {
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record Instructor(
+        @NotBlank(message = "Код викладача не може бути порожнім") String instructorCode,
+        @NotBlank(message = "Ім'я викладача не може бути порожнім")
+        @Size(min = 2, max = 80, message = "Ім'я викладача має містити від 2 до 80 символів") String fullName,
+        @NotBlank(message = "Науковий ступінь не може бути порожнім") String degree
+) {
     public Instructor {
-        EducationUtils.validateNotBlank(instructorCode, "Instructor code");
-        EducationUtils.validateNotBlank(fullName, "Instructor full name");
-        EducationUtils.validateNotBlank(degree, "Instructor degree");
-        instructorCode = EducationUtils.normalizeText(instructorCode);
-        fullName = EducationUtils.normalizeText(fullName);
-        degree = EducationUtils.normalizeText(degree);
+        instructorCode = instructorCode == null ? null : instructorCode.trim();
+        fullName = fullName == null ? null : fullName.trim();
+        degree = degree == null ? null : degree.trim();
     }
 }

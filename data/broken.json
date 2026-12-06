@@ -1,0 +1,4 @@
+[
+  {"studentId":"S-900", "name":"Broken JSON", "email":"broken@example.com", "birthDate":"2000-01-01"},
+  {"studentId":"S-901", "name":"Missing comma" "email":"broken@example.com"}
+]

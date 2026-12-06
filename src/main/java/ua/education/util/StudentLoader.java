@@ -2,6 +2,9 @@ package ua.education.util;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import ua.education.exception.InvalidDataException;
 import ua.education.model.Student;
 
@@ -22,6 +25,8 @@ import java.util.List;
 public class StudentLoader {
 
     private static final Logger log = LoggerFactory.getLogger(StudentLoader.class);
+    private static final ValidatorFactory VALIDATOR_FACTORY = Validation.buildDefaultValidatorFactory();
+    private static final Validator VALIDATOR = VALIDATOR_FACTORY.getValidator();
 
     public List<Student> load(Path path) {
         List<Student> students = new ArrayList<>();
@@ -74,7 +79,13 @@ public class StudentLoader {
             }
 
             LocalDate birthDate = LocalDate.parse(values[3].trim());
-            return new Student(values[0], values[1], values[2], birthDate);
+            Student student = new Student(values[0], values[1], values[2], birthDate);
+            String violations = VALIDATOR.validate(student).stream()
+                    .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                    .sorted()
+                    .collect(java.util.stream.Collectors.joining("; "));
+            if (!violations.isEmpty()) throw new IllegalArgumentException(violations);
+            return student;
         } catch (DateTimeParseException | IllegalArgumentException e) {
             throw new InvalidDataException("Line " + lineNumber + ": " + e.getMessage(), e);
         }
