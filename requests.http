@@ -1,0 +1,156 @@
+@base = http://localhost:8080
+
+### GET all students
+GET {{base}}/api/students
+
+### GET one student
+GET {{base}}/api/students/S-001
+
+### GET student collection: sort, text filter, date range, pagination
+GET {{base}}/api/students?q=Ivan&from=1998-01-01&to=2005-12-31&sort=name&order=ASC&limit=5&offset=0
+
+### Student aggregation
+GET {{base}}/api/students/stats
+
+### POST valid student (201 + Location)
+POST {{base}}/api/students
+Content-Type: application/json
+
+{
+  "studentId": "ST-090",
+  "name": "Марія Коваль",
+  "email": "maria.koval@example.com",
+  "birthDate": "2002-04-12"
+}
+
+### POST invalid student (400 validation)
+POST {{base}}/api/students
+Content-Type: application/json
+
+{
+  "studentId": "bad",
+  "name": "A",
+  "email": "wrong",
+  "birthDate": "2018-01-01"
+}
+
+### POST malformed JSON (400)
+POST {{base}}/api/students
+Content-Type: application/json
+
+{ invalid json
+
+### GET invalid sort parameter (400)
+GET {{base}}/api/students?sort=unknown
+
+### GET invalid pagination parameter (400)
+GET {{base}}/api/students?limit=-5
+
+### POST duplicate identity (409; run after existing ST-001)
+POST {{base}}/api/students
+Content-Type: application/json
+
+{
+  "studentId": "S-001",
+  "name": "Інше ім'я",
+  "email": "other@example.com",
+  "birthDate": "2000-01-01"
+}
+
+### POST unsupported Content-Type (415)
+POST {{base}}/api/students
+Content-Type: text/plain
+
+plain text
+
+### PUT existing student (200)
+PUT {{base}}/api/students/S-001
+Content-Type: application/json
+
+{
+  "studentId": "S-001",
+  "name": "Оновлене ім'я",
+  "email": "updated@example.com",
+  "birthDate": "2000-01-02"
+}
+
+### PUT identity mismatch (400)
+PUT {{base}}/api/students/S-001
+Content-Type: application/json
+
+{
+  "studentId": "ST-002",
+  "name": "Марія",
+  "email": "maria@example.com",
+  "birthDate": "2001-01-02"
+}
+
+### PUT missing student (404)
+PUT {{base}}/api/students/ST-999
+Content-Type: application/json
+
+{
+  "studentId": "ST-999",
+  "name": "Марія",
+  "email": "maria@example.com",
+  "birthDate": "2001-01-02"
+}
+
+### DELETE existing student (204)
+DELETE {{base}}/api/students/ST-090
+
+### GET missing student (404)
+GET {{base}}/api/students/ST-999
+
+### Unsupported method (405)
+PATCH {{base}}/api/students
+Content-Type: application/json
+
+{}
+
+### POST course
+POST {{base}}/api/courses
+Content-Type: application/json
+
+{
+  "courseCode": "CS-090",
+  "title": "Java для початківців",
+  "instructor": {
+    "instructorCode": "INS-090",
+    "fullName": "Олена Викладач",
+    "degree": "PhD"
+  },
+  "difficulty": "BEGINNER",
+  "price": 150.0
+}
+
+### GET courses with filters, sorting and pagination
+GET {{base}}/api/courses?q=Java&minPrice=100&maxPrice=500&sort=price&order=DESC&limit=10&offset=0
+
+### Course aggregation
+GET {{base}}/api/courses/stats
+
+### GET one course
+GET {{base}}/api/courses/CS-001
+
+### PUT course
+PUT {{base}}/api/courses/CS-001
+Content-Type: application/json
+
+{
+  "courseCode": "CS-001",
+  "title": "Java Fundamentals Updated",
+  "instructor": {
+    "instructorCode": "INS-1",
+    "fullName": "Олена Викладач",
+    "degree": "PhD"
+  },
+  "difficulty": "BEGINNER",
+  "price": 180.0
+}
+
+### DELETE course
+DELETE {{base}}/api/courses/CS-090
+
+### Unknown endpoint (404 ApiError)
+GET {{base}}/api/unknown

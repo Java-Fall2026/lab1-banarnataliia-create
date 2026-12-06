@@ -34,7 +34,7 @@ public class GenericRepository<T> {
         this.extractor = extractor;
     }
 
-    public void add(T item) {
+    public synchronized void add(T item) {
         String identity = extractIdentity(item);
         if (items.containsKey(identity)) {
             log.warn("Duplicate identity {} for {}", identity, type.getSimpleName());
@@ -45,7 +45,7 @@ public class GenericRepository<T> {
         log.info("Added {} with identity {}", type.getSimpleName(), identity);
     }
 
-    public boolean addIfAbsent(T item) {
+    public synchronized boolean addIfAbsent(T item) {
         String identity = extractIdentity(item);
         if (items.containsKey(identity)) {
             log.warn("Duplicate identity {} for {}", identity, type.getSimpleName());
@@ -56,7 +56,7 @@ public class GenericRepository<T> {
         return true;
     }
 
-    public void addAll(Collection<? extends T> newItems) {
+    public synchronized void addAll(Collection<? extends T> newItems) {
         if (newItems == null) {
             log.error("Cannot add a null collection to {}", type.getSimpleName());
             throw new IllegalArgumentException("Items collection must not be null");
@@ -66,7 +66,7 @@ public class GenericRepository<T> {
         }
     }
 
-    public boolean removeByIdentity(String identity) {
+    public synchronized boolean removeByIdentity(String identity) {
         validateIdentity(identity);
         T removed = items.remove(identity);
         if (removed == null) {
@@ -77,7 +77,7 @@ public class GenericRepository<T> {
         return true;
     }
 
-    public Optional<T> findByIdentity(String identity) {
+    public synchronized Optional<T> findByIdentity(String identity) {
         validateIdentity(identity);
         T found = items.get(identity);
         if (found == null) {
@@ -88,16 +88,16 @@ public class GenericRepository<T> {
         return Optional.of(found);
     }
 
-    public List<T> findAll() {
+    public synchronized List<T> findAll() {
         return Collections.unmodifiableList(new ArrayList<>(items.values()));
     }
 
-    public int size() {
+    public synchronized int size() {
         return items.size();
     }
 
     /** Returns a sorted snapshot of repository values. */
-    public List<T> findAllSorted(Comparator<T> comparator) {
+    public synchronized List<T> findAllSorted(Comparator<T> comparator) {
         if (comparator == null) {
             throw new IllegalArgumentException("Comparator must not be null");
         }
@@ -106,7 +106,7 @@ public class GenericRepository<T> {
     }
 
     /** Returns a snapshot sorted by the repository identity. */
-    public List<T> findAllSortedByIdentity(SortOrder order) {
+    public synchronized List<T> findAllSortedByIdentity(SortOrder order) {
         if (order == null) {
             throw new IllegalArgumentException("Sort order must not be null");
         }
@@ -120,8 +120,22 @@ public class GenericRepository<T> {
     }
 
     /** Returns a stream over a snapshot of repository values. */
-    public Stream<T> stream() {
+    public synchronized Stream<T> stream() {
         return new ArrayList<>(items.values()).stream();
+    }
+
+
+    /** Replaces an existing item with the same identity. */
+    public synchronized boolean replace(T item) {
+        String identity = extractIdentity(item);
+        if (!items.containsKey(identity)) return false;
+        items.put(identity, item);
+        return true;
+    }
+
+    /** Returns the stable identity of an item. */
+    public String identityOf(T item) {
+        return extractIdentity(item);
     }
 
     private String extractIdentity(T item) {
