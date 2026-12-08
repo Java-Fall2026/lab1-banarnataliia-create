@@ -1,5 +1,7 @@
 package ua.education.api;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +18,7 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ApiServerTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private ValidatorFactory factory; private StudentRepository students; private CourseRepository courses; private ApiServer server; private HttpClient client; private String base;
     @BeforeEach void setUp() throws Exception {
         factory=Validation.buildDefaultValidatorFactory();students=new StudentRepository();courses=new CourseRepository();
@@ -28,15 +31,61 @@ class ApiServerTest {
         HttpRequest.Builder b=HttpRequest.newBuilder(URI.create(base+path));if(contentType!=null)b.header("Content-Type",contentType);
         b.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(body));return client.send(b.build(),HttpResponse.BodyHandlers.ofString());
     }
+    private void assertJsonContentType(HttpResponse<String> response) {
+        String contentType = response.headers().firstValue("Content-Type").orElse("");
+        assertTrue(contentType.contains("application/json"), contentType);
+        assertTrue(contentType.contains("charset=UTF-8"), contentType);
+    }
+
     private String student(String id,String name,String email,String date){return "{\"studentId\":\""+id+"\",\"name\":\""+name+"\",\"email\":\""+email+"\",\"birthDate\":\""+date+"\"}";}
     private String course(String id,String title){return "{\"courseCode\":\""+id+"\",\"title\":\""+title+"\",\"instructor\":{\"instructorCode\":\"INS-2\",\"fullName\":\"Олена\",\"degree\":\"PhD\"},\"difficulty\":\"BEGINNER\",\"price\":150.0}";}
 
     @Test void getStudentsCollectionReturnsJsonUtf8()throws Exception{var r=send("GET","/api/students",null,null);assertEquals(200,r.statusCode());assertTrue(r.headers().firstValue("Content-Type").orElse("").contains("application/json"));assertTrue(r.headers().firstValue("Content-Type").orElse("").contains("charset=UTF-8"));assertTrue(r.body().contains("Іван Петренко"));}
     @Test void getStudentByIdentity()throws Exception{assertEquals(200,send("GET","/api/students/ST-001",null,null).statusCode());}
-    @Test void missingStudentReturnsApiError404()throws Exception{var r=send("GET","/api/students/ST-999",null,null);assertEquals(404,r.statusCode());assertTrue(r.body().contains("Not Found"));assertTrue(r.body().contains("violations"));}
+    @Test void missingStudentReturnsApiError404() throws Exception {
+        var response = send("GET", "/api/students/ST-999", null, null);
+        assertEquals(404, response.statusCode());
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(404, error.get("status").asInt());
+        assertEquals("Not Found", error.get("error").asText());
+        assertEquals("Студента не знайдено", error.get("message").asText());
+        assertEquals("/api/students/ST-999", error.get("path").asText());
+        assertTrue(error.get("violations").isArray());
+        assertEquals(0, error.get("violations").size());
+    }
     @Test void postStudentReturns201AndLocation()throws Exception{var r=send("POST","/api/students",student("ST-002","Марія","maria@example.com","2001-02-03"),"application/json");assertEquals(201,r.statusCode());String location=r.headers().firstValue("Location").orElseThrow();assertEquals(200,send("GET",location,null,null).statusCode());}
-    @Test void invalidStudentReturnsAllValidationViolations()throws Exception{var r=send("POST","/api/students",student("bad","A","wrong","2018-01-01"),"application/json");assertEquals(400,r.statusCode());assertTrue(r.body().contains("violations"));assertTrue(r.body().contains("Студент має бути не молодшим за 12 років"));assertEquals(1,students.size());}
-    @Test void duplicateStudentReturns409()throws Exception{var r=send("POST","/api/students",student("ST-001","Інший студент","other@example.com","2001-01-01"),"application/json");assertEquals(409,r.statusCode());assertEquals(1,students.size());}
+    @Test void invalidStudentReturnsAllValidationViolations() throws Exception {
+        var response = send("POST", "/api/students",
+                student("bad", "A", "wrong", "2018-01-01"), "application/json");
+        assertEquals(400, response.statusCode());
+        assertJsonContentType(response);
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(400, error.get("status").asInt());
+        assertEquals("Bad Request", error.get("error").asText());
+        assertEquals("Тіло запиту не пройшло валідацію", error.get("message").asText());
+        assertEquals("/api/students", error.get("path").asText());
+        assertTrue(error.get("violations").isArray());
+        assertTrue(error.get("violations").size() >= 2);
+        assertTrue(error.get("violations").toString()
+                .contains("Студент має бути не молодшим за 12 років"));
+        assertTrue(error.get("violations").toString().contains("email"));
+        assertEquals(1, students.size());
+    }
+    @Test void duplicateStudentReturns409() throws Exception {
+        var response = send("POST", "/api/students",
+                student("ST-001", "Інший студент", "other@example.com", "2001-01-01"),
+                "application/json");
+        assertEquals(409, response.statusCode());
+        assertJsonContentType(response);
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(409, error.get("status").asInt());
+        assertEquals("Conflict", error.get("error").asText());
+        assertEquals("Об'єкт із такою identity вже існує", error.get("message").asText());
+        assertEquals("/api/students", error.get("path").asText());
+        assertTrue(error.get("violations").isArray());
+        assertEquals(0, error.get("violations").size());
+        assertEquals(1, students.size());
+    }
     @Test void malformedJsonReturns400()throws Exception{assertEquals(400,send("POST","/api/students","{bad json","application/json").statusCode());}
     @Test void wrongContentTypeReturns415()throws Exception{assertEquals(415,send("POST","/api/students","{}","text/plain").statusCode());}
     @Test void putUpdatesExistingStudent()throws Exception{var r=send("PUT","/api/students/ST-001",student("ST-001","Нове Ім'я","new@example.com","2000-01-02"),"application/json");assertEquals(200,r.statusCode());assertTrue(send("GET","/api/students/ST-001",null,null).body().contains("Нове Ім'я"));}

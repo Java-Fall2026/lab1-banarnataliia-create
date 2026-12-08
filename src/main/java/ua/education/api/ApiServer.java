@@ -23,8 +23,28 @@ public class ApiServer {
         Server candidate=new Server();ServerConnector connector=new ServerConnector(candidate);connector.setPort(configuredPort);candidate.addConnector(connector);
         Validator useValidator=validator; if(useValidator==null){ownedValidatorFactory=Validation.buildDefaultValidatorFactory();useValidator=ownedValidatorFactory.getValidator();}
         JsonSupport json=JsonSupport.create(useValidator);ServletContextHandler context=new ServletContextHandler();context.setContextPath("/");
-        context.addServlet(new ServletHolder(new StudentServlet(students,json)),"/api/students/*");context.addServlet(new ServletHolder(new CourseServlet(courses,json)),"/api/courses/*");context.addServlet(new ServletHolder(new NotFoundServlet()),"/*");
-        context.addFilter(new FilterHolder(new LoggingFilter()),"/*",EnumSet.of(DispatcherType.REQUEST));context.addFilter(new FilterHolder(new ErrorHandlingFilter(json)),"/*",EnumSet.of(DispatcherType.REQUEST));
+        context.addServlet(
+                new ServletHolder(new StudentServlet(students, json)),
+                "/api/students/*"
+        );
+        context.addServlet(
+                new ServletHolder(new CourseServlet(courses, json)),
+                "/api/courses/*"
+        );
+        context.addServlet(new ServletHolder(new NotFoundServlet()), "/*");
+
+        // LoggingFilter is outermost and therefore logs the final status
+        // after ErrorHandlingFilter has converted failures into ApiError.
+        context.addFilter(
+                new FilterHolder(new LoggingFilter()),
+                "/*",
+                EnumSet.of(DispatcherType.REQUEST)
+        );
+        context.addFilter(
+                new FilterHolder(new ErrorHandlingFilter(json)),
+                "/*",
+                EnumSet.of(DispatcherType.REQUEST)
+        );
         candidate.setHandler(context);candidate.start();server=candidate;actualPort=connector.getLocalPort();
     }
     public synchronized void stop() throws Exception {if(server!=null){server.stop();server=null;}if(ownedValidatorFactory!=null){ownedValidatorFactory.close();ownedValidatorFactory=null;}}
